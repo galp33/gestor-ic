@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  GERENTE_GENERAL
+  GERENTE_PROYECTO
+  COORDINACION
+  CONTABILIDAD
+  ESPECIALISTA
+  CLIENTE
+}
+
+enum ProjectStatus {
+  LEAD
+  PROPOSAL
+  NEGOTIATION
+  CONTRACT_REVIEW
+  KICKOFF
+  EXECUTION
+  DELIVERY
+  CLOSED
+  LOST
+}
+
+enum PhaseStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  DELAYED
+}
+
+enum ActivityStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  DELAYED
+  BLOCKED
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  DELAYED
+}
+
+enum InvoiceStatus {
+  PENDING
+  SENT
+  OVERDUE
+  PAID
+  PARTIAL
+}
+
+enum AlertType {
+  TASK_DELAYED
+  ACTIVITY_DELAYED
+  PROGRESS_DEVIATION
+  INVOICE_OVERDUE
+  PROJECT_AT_RISK
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model User {
+  id          String     @id @default(cuid())
+  clerkId     String     @unique
+  name        String
+  email       String     @unique
+  role        Role
+  createdAt   DateTime   @default(now())
+  managedProjects    Project[]  @relation("ProjectManager")
+  assignedActivities Activity[]
+  assignedTasks      Task[]
+  auditLogs          AuditLog[]
+}
+
+model Client {
+  id           String    @id @default(cuid())
+  name         String
+  ruc          String?
+  contactName  String
+  contactEmail String
+  contactPhone String?
+  clerkId      String?   @unique
+  projects     Project[]
+  createdAt    DateTime  @default(now())
+}
+
+model Project {
+  id            String        @id @default(cuid())
+  code          String        @unique
+  name          String
+  description   String?
+  clientId      String
+  client        Client        @relation(fields: [clientId], references: [id])
+  status        ProjectStatus @default(LEAD)
+  startDate     DateTime?
+  endDate       DateTime?
+  contractValue Decimal?
+  managerId     String?
+  manager       User?         @relation("ProjectManager", fields: [managerId], references: [id])
+  phases        Phase[]
+  activities    Activity[]
+  invoices      Invoice[]
+  alerts        Alert[]
+  auditLogs     AuditLog[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Phase {
+  id          String      @id @default(cuid())
+  projectId   String
+  project     Project     @relation(fields: [projectId], references: [id])
+  name        String
+  order       Int
+  status      PhaseStatus @default(PENDING)
+  dueDate     DateTime?
+  completedAt DateTime?
+  activities  Activity[]
+  createdAt   DateTime    @default(now())
+}
+
+model Activity {
+  id              String         @id @default(cuid())
+  projectId       String
+  project         Project        @relation(fields: [projectId], references: [id])
+  phaseId         String?
+  phase           Phase?         @relation(fields: [phaseId], references: [id])
+  name            String
+  description     String?
+  assignedToId    String?
+  assignedTo      User?          @relation(fields: [assignedToId], references: [id])
+  status          ActivityStatus @default(PENDING)
+  progressPercent Int            @default(0)
+  startDate       DateTime?
+  dueDate         DateTime?
+  completedAt     DateTime?
+  tasks           Task[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model Task {
+  id           String     @id @default(cuid())
+  activityId   String
+  activity     Activity   @relation(fields: [activityId], references: [id])
+  name         String
+  description  String?
+  assignedToId String?
+  assignedTo   User?      @relation(fields: [assignedToId], references: [id])
+  status       TaskStatus @default(PENDING)
+  dueDate      DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  projectId     String
+  project       Project       @relation(fields: [projectId], references: [id])
+  invoiceNumber String        @unique
+  description   String?
+  amount        Decimal
+  issueDate     DateTime
+  dueDate       DateTime
+  paidDate      DateTime?
+  status        InvoiceStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Alert {
+  id        String    @id @default(cuid())
+  projectId String?
+  project   Project?  @relation(fields: [projectId], references: [id])
+  type      AlertType
+  message   String
+  severity  Severity  @default(MEDIUM)
+  isRead    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+  entity    String
+  entityId  String
+  action    String
+  changes   Json?
+  createdAt DateTime @default(now())
+}
