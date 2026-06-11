@@ -9,6 +9,7 @@ import { ProjectStatusBadge } from "@/components/proyectos/ProjectStatusBadge";
 import { ActivityList } from "@/components/actividades/ActivityList";
 import { InvoicePanel } from "@/components/facturas/InvoicePanel";
 import { AuditLogTable } from "@/components/proyectos/AuditLogTable";
+import { DocumentParser } from "@/components/proyectos/DocumentParser";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pencil, FileDown } from "lucide-react";
 import type { Role } from "@/types";
@@ -119,13 +120,13 @@ export default async function ProyectoDetailPage({
       {/* Tabs */}
       <Tabs defaultValue="actividades">
         <TabsList className="border-b border-[#E2E8F0] bg-transparent w-full justify-start rounded-none p-0 h-auto">
-          {["actividades", "cobranzas", "alertas", "auditoria"].map((tab) => (
+          {["actividades", "cobranzas", "alertas", "documentos", "auditoria"].map((tab) => (
             <TabsTrigger
               key={tab}
               value={tab}
               className="capitalize rounded-none border-b-2 border-transparent data-[state=active]:border-[#1E40AF] data-[state=active]:text-[#1E40AF] data-[state=active]:shadow-none pb-3 px-4"
             >
-              {tab === "auditoria" ? "Auditoría" : tab.charAt(0).toUpperCase() + tab.slice(1)}
+              {tab === "auditoria" ? "Auditoría" : tab === "documentos" ? "Documentos" : tab.charAt(0).toUpperCase() + tab.slice(1)}
               {tab === "alertas" && project.alerts.length > 0 && (
                 <span className="ml-1.5 bg-[#DC2626] text-white text-[10px] rounded-full px-1.5 py-0.5">
                   {project.alerts.length}
@@ -193,6 +194,10 @@ export default async function ProyectoDetailPage({
               ))}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="documentos" className="mt-4">
+          <DocumentParser />
         </TabsContent>
 
         <TabsContent value="auditoria" className="mt-4">
